@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat App (Simulation)</title>
+  <style>
+    body { font-family: Arial; text-align: center; }
+    #chat { display: none; }
+    #messages {
+      height: 250px;
+      overflow-y: auto;
+      border: 1px solid gray;
+      margin: 10px;
+      padding: 10px;
+      text-align: left;
+    }
+    input { padding: 5px; margin: 5px; }
+    button { padding: 5px 10px; }
+  </style>
+</head>
+
+<body>
+
+<h1>Chat Application</h1>
+
+<!-- Login -->
+<div id="login">
+  <input id="username" placeholder="Enter username">
+  <button onclick="joinChat()">Enter Chat</button>
+</div>
+
+<!-- Chat -->
+<div id="chat">
+  <h3>Online Users</h3>
+  <div id="users"></div>
+
+  <div id="messages"></div>
+
+  <div id="typing"></div>
+
+  <input id="msg" placeholder="Type message..." oninput="sendTyping()">
+  <button onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+  let username = "";
+
+  // Use localStorage to simulate real-time across tabs
+  let channel = new BroadcastChannel("chat");
+
+  function joinChat() {
+    username = document.getElementById("username").value;
+    if (!username) return;
+
+    document.getElementById("login").style.display = "none";
+    document.getElementById("chat").style.display = "block";
+
+    channel.postMessage({ type: "join", user: username });
+  }
+
+  function sendMessage() {
+    const text = document.getElementById("msg").value;
+    if (!text) return;
+
+    channel.postMessage({
+      type: "message",
+      user: username,
+      text: text
+    });
+
+    document.getElementById("msg").value = "";
+  }
+
+  function sendTyping() {
+    channel.postMessage({
+      type: "typing",
+      user: username
+    });
+  }
+
+  let users = [];
+
+  channel.onmessage = (event) => {
+    const data = event.data;
+
+    if (data.type === "join") {
+      users.push(data.user);
+      updateUsers();
+      addMessage("System", data.user + " joined");
+    }
+
+    if (data.type === "message") {
+      addMessage(data.user, data.text);
+    }
+
+    if (data.type === "typing") {
+      document.getElementById("typing").innerText =
+        data.user + " is typing...";
+      setTimeout(() => {
+        document.getElementById("typing").innerText = "";
+      }, 1000);
+    }
+  };
+
+  function addMessage(user, text) {
+    const div = document.createElement("div");
+    div.innerText = user + ": " + text;
+    document.getElementById("messages").appendChild(div);
+
+    // auto scroll
+    document.getElementById("messages").scrollTop =
+      document.getElementById("messages").scrollHeight;
+  }
+
+  function updateUsers() {
+    document.getElementById("users").innerText = users.join(", ");
+  }
+</script>
+
+</body>
+</html>
